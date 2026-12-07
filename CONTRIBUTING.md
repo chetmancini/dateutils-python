@@ -142,8 +142,8 @@ release validation after the tag is pushed.
 2. **Changelog update** - Updates `CHANGELOG.md` and refreshes `uv.lock`
 3. **Local validation** - Verifies the release tag and runs `make check`
 4. **Git operations** - Stages only release metadata, creates a commit and tag, and atomically pushes both
-5. **GitHub Actions** - Revalidates the tag, runs `make check`, builds and smoke-tests the wheel, and creates a draft GitHub release
-6. **PyPI publish** - Publishing the draft GitHub release triggers a workflow that checks out the tag and validates it, downloads the wheel and source archive produced and tested by the Release workflow, verifies the artifact pair and smoke-tests the wheel, and publishes those tested assets to PyPI using trusted publishing
+5. **GitHub Actions** - Revalidates the tag, runs `make check`, builds and smoke-tests the wheel, and attaches those files to a draft GitHub release for the tag. If an empty release already owns the tag, the files are uploaded to that release and it is returned to draft.
+6. **PyPI publish** - Publishing the draft that contains the tested wheel and sdist triggers a workflow that checks out the tag and validates it, downloads those files from the published release, verifies the artifact pair and smoke-tests the wheel, and publishes them to PyPI using trusted publishing
 
 ### Manual Steps (if needed)
 
