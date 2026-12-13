@@ -123,6 +123,16 @@ another version bump commit and tag.
 Check the Release run for the tag. If it succeeds after the Publish to PyPI run
 times out, rerun the publish job while the tested artifacts are still available.
 
+### Publish Workflow Fixed After a Release
+
+Run **Publish to PyPI** from the default branch with the published GitHub
+release's tag. This uses the current publish workflow and verifies the tagged
+distributions before uploading them.
+
+```bash
+gh workflow run publish.yml -f release_tag=vX.Y.Z
+```
+
 ### Tag Push Fails
 
 If the tag push fails, inspect local and remote tags before retrying:
