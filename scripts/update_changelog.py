@@ -358,7 +358,7 @@ def update_changelog(version: str, date: str | None = None) -> None:
         # Refresh the Unreleased section in place and insert the new version below it.
         content = re.sub(
             unreleased_pattern,
-            UNRELEASED_SECTION + new_version_entry,
+            lambda _match: UNRELEASED_SECTION + new_version_entry,
             content,
             count=1,
             flags=re.MULTILINE | re.DOTALL,

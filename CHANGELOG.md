@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - Preserve explicit `parse_datetime` offsets and recognize lowercase UTC markers in T-separated inputs.
 - Preserve `ParseError` diagnostics when exceptions cross process boundaries.
 - Include commits with empty bodies when generating changelog entries.
+- Preserve literal backslashes in curated and generated release notes.
 
 ## [0.10.1] - 2026-11-23
 

@@ -654,6 +654,30 @@ def test_update_changelog_preserves_curated_unreleased_notes(monkeypatch: pytest
     assert content.count("Range holiday helper.") == 1
 
 
+@pytest.mark.parametrize(
+    ("curated", "generated"),
+    [
+        (r"Match \d+ in version numbers.", r"Preserve \w+ in parser examples."),
+        (r"Use C:\temp\notes for logs.", r"Load D:\tools\reports for diagnostics."),
+        (r"Keep \1 in replacement examples.", r"Document the \2 reference."),
+    ],
+    ids=["regex", "path", "numeric-reference"],
+)
+def test_update_changelog_preserves_literal_backslashes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, curated: str, generated: str
+) -> None:
+    commit = update_changelog_script.Commit(hash="a1", subject=f"fix: {generated}", body="")
+    changelog_path, original = _run_update_with_unreleased(
+        monkeypatch, tmp_path, f"### Fixed\n- {curated}\n\n", [commit]
+    )
+
+    content = changelog_path.read_text(encoding="utf-8")
+    assert _release_entry(content).endswith(f"### Fixed\n- {curated}\n- {generated}\n\n")
+    assert content.count("## [Unreleased]") == 1
+    assert f"{update_changelog_script.UNRELEASED_SECTION}## [0.6.1]" in content
+    assert content.endswith(original[original.index("## [0.6.0]") :])
+
+
 def test_update_changelog_preserves_extra_unreleased_sections(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     changelog_path, _ = _run_update_with_unreleased(
         monkeypatch,
