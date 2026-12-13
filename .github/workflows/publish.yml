@@ -37,12 +37,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: >-
-          gh release download "$RELEASE_TAG"
-          --repo "$GITHUB_REPOSITORY"
-          --dir dist
-          --pattern '*.whl'
-          --pattern '*.tar.gz'
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          # Download the release that was published. Resolving by tag can miss
+          # the files when they were uploaded to an untagged draft that still
+          # reports the same tag name.
+          gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets" \
+            --jq '.[] | select(.name | test("^dateutils_python-.*[.](whl|tar[.]gz)$")) | [.id, .name] | @tsv' \
+            > /tmp/release-assets.tsv
+          dist_count="$(grep -c . /tmp/release-assets.tsv || true)"
+          if [ "$dist_count" -ne 2 ]; then
+            echo "::error::Published release ${RELEASE_TAG} (id ${RELEASE_ID}) has ${dist_count} distribution file(s); expected one wheel and one sdist. Publish the draft that contains the tested files after the release workflow finishes."
+            exit 1
+          fi
+          while IFS="$(printf '\t')" read -r asset_id asset_name; do
+            case "$asset_name" in
+              */*)
+                echo "::error::Refusing to download release asset name ${asset_name}"
+                exit 1
+                ;;
+            esac
+            gh api "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" \
+              -H "Accept: application/octet-stream" > "dist/${asset_name}"
+          done < /tmp/release-assets.tsv
 
       - name: Verify the downloaded distribution packages
         env:

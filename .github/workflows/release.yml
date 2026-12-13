@@ -94,18 +94,43 @@ jobs:
           name: python-package-distributions
           path: dist/
 
-      - name: Extract version from tag
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
-
-      - name: Create GitHub Release (Draft)
+      # An empty release is sometimes published on the tag before this job
+      # runs. `gh release create` still exits 0 in that case, but GitHub keeps
+      # the tag on the empty release and stores the wheel and sdist on a new
+      # untagged draft. publish.yml downloads the tagged release and then
+      # finds no assets. Attach the tested files to the release that owns the
+      # tag instead of creating a second one.
+      - name: Attach distributions to the GitHub release
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create
-          '${{ github.ref_name }}'
-          --repo '${{ github.repository }}'
-          --title 'Release ${{ steps.version.outputs.VERSION }}'
-          --generate-notes
-          --draft
-          dist/*
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          title="Release ${RELEASE_TAG#v}"
+          repo="${GITHUB_REPOSITORY}"
+          view_err="$(mktemp)"
+
+          if gh release view "$RELEASE_TAG" --repo "$repo" >/dev/null 2>"$view_err"; then
+            dist_count="$(gh release view "$RELEASE_TAG" --repo "$repo" --json assets \
+              --jq '[.assets[].name | select(test("[.](whl|tar[.]gz)$"))] | length')"
+            echo "Release ${RELEASE_TAG} already exists with ${dist_count} distribution asset(s)."
+            # Only an incomplete release goes back to draft. A re-run against a
+            # release that already has both files keeps its published state.
+            if [ "$dist_count" -ne 2 ]; then
+              gh release edit "$RELEASE_TAG" --repo "$repo" --draft --title "$title"
+            else
+              gh release edit "$RELEASE_TAG" --repo "$repo" --title "$title"
+            fi
+            gh release upload "$RELEASE_TAG" --repo "$repo" --clobber dist/*
+          elif grep -q "release not found" "$view_err"; then
+            echo "Creating draft release ${RELEASE_TAG}."
+            gh release create "$RELEASE_TAG" \
+              --repo "$repo" \
+              --title "$title" \
+              --generate-notes \
+              --draft \
+              dist/*
+          else
+            cat "$view_err" >&2
+            exit 1
+          fi
