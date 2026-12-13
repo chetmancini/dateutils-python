@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - Preserve `ParseError` diagnostics when exceptions cross process boundaries.
 - Include commits with empty bodies when generating changelog entries.
 - Preserve literal backslashes in curated and generated release notes.
+- Raise `InvalidTimezoneError` for malformed or overly long timezone names.
 
 ## [0.10.1] - 2026-11-23
 

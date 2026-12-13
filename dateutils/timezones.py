@@ -2,7 +2,9 @@
 Timezone utilities.
 """
 
+import os
 from datetime import UTC, date, datetime, timedelta, tzinfo
+from errno import ENAMETOOLONG
 from functools import lru_cache
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
@@ -47,7 +49,15 @@ def _resolve_timezone(tz: str | tzinfo) -> tzinfo:
     if isinstance(tz, str):
         try:
             return ZoneInfo(tz)
-        except ZoneInfoNotFoundError as e:
+        except (ZoneInfoNotFoundError, ValueError, OSError) as e:
+            if isinstance(e, OSError) and e.errno != ENAMETOOLONG:
+                raise
+            if isinstance(e, ValueError):
+                # A valid key can also raise ValueError if its timezone data is corrupt.
+                components = tz.replace(os.sep, "/").split("/")
+                malformed = "\0" in tz or os.path.isabs(tz) or any(part in {"", ".", ".."} for part in components)
+                if not malformed:
+                    raise
             raise InvalidTimezoneError(
                 f"Invalid timezone name '{tz}'. Use get_available_timezones() to see valid options."
             ) from e

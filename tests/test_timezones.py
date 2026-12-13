@@ -1,4 +1,5 @@
 import datetime as dt
+import errno
 import inspect
 from typing import Any, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -15,6 +16,7 @@ from dateutils import (
     get_timezone_offset,
     localize_datetime,
     now_in_timezone,
+    timezones,
     today_in_timezone,
 )
 
@@ -624,6 +626,16 @@ def test_timezone_error_handling() -> None:
 
 
 @pytest.mark.parametrize(
+    ("name", "cause"),
+    [
+        ("Invalid/Zone", ZoneInfoNotFoundError),
+        ("", ValueError),
+        ("America/New_York/", (ValueError, ZoneInfoNotFoundError)),
+        ("/UTC", (ValueError, ZoneInfoNotFoundError)),
+        ("UTC\0", (ValueError, ZoneInfoNotFoundError)),
+    ],
+)
+@pytest.mark.parametrize(
     "call",
     [
         now_in_timezone,
@@ -634,16 +646,47 @@ def test_timezone_error_handling() -> None:
         lambda tz: convert_timezone(dt.datetime(2024, 7, 22, 10, 30, tzinfo=dt.UTC), tz),
     ],
 )
-def test_invalid_timezone_names_raise_invalid_timezone_error(call: Any) -> None:
+def test_invalid_timezone_names_raise_invalid_timezone_error(
+    call: Any, name: str, cause: type[Exception] | tuple[type[Exception], ...]
+) -> None:
     """Every timezone-name entry point raises the same ValueError/ZoneInfoNotFoundError subclass."""
     with pytest.raises(InvalidTimezoneError) as exc_info:
-        call("Invalid/Zone")
+        call(name)
 
     assert isinstance(exc_info.value, ValueError)
     assert isinstance(exc_info.value, ZoneInfoNotFoundError)
-    assert str(exc_info.value) == (
-        "Invalid timezone name 'Invalid/Zone'. Use get_available_timezones() to see valid options."
-    )
+    assert str(exc_info.value) == f"Invalid timezone name '{name}'. Use get_available_timezones() to see valid options."
+    assert isinstance(exc_info.value.__cause__, cause)
+
+
+def test_timezone_name_too_long_raises_invalid_timezone_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    name = "Timezone/" + "x" * 256
+    failure = OSError(errno.ENAMETOOLONG, "File name too long")
+
+    def fake_zone_info(key: str) -> ZoneInfo:
+        assert key == name
+        raise failure
+
+    monkeypatch.setattr(timezones, "ZoneInfo", fake_zone_info)
+
+    with pytest.raises(InvalidTimezoneError) as exc_info:
+        now_in_timezone(name)
+
+    assert str(exc_info.value) == f"Invalid timezone name '{name}'. Use get_available_timezones() to see valid options."
+    assert exc_info.value.__cause__ is failure
+
+
+@pytest.mark.parametrize("failure", [OSError(errno.EIO, "I/O error"), ValueError("Invalid TZif file")])
+def test_timezone_loading_failures_propagate(monkeypatch: pytest.MonkeyPatch, failure: Exception) -> None:
+    def fake_zone_info(_key: str) -> ZoneInfo:
+        raise failure
+
+    monkeypatch.setattr(timezones, "ZoneInfo", fake_zone_info)
+
+    with pytest.raises(type(failure)) as exc_info:
+        now_in_timezone("America/New_York")
+
+    assert exc_info.value is failure
 
 
 def test_convert_timezone_validation() -> None:
