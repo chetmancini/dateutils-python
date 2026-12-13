@@ -11,6 +11,30 @@ All notable changes to this project will be documented in this file.
 -
 
 ### Fixed
+-
+
+## [0.10.2] - 2026-12-13
+
+### Added
+- Remove completed implementation plans and stale index entries.
+- Record implementation plans and reviews for findings 1–7.
+
+### Changed
+- Bump.
+- Validate Unreleased notes before version bumps.
+- Normalize malformed timezone names.
+- Preserve literal backslashes in release notes.
+- Retain commits with empty bodies in changelog generation.
+- Preserve ParseError across process boundaries.
+- Preserve parsed datetime offsets.
+- Reject non-integer period generator endpoints.
+- Ci: bump anthropics/claude-code-action from 1.0.295 to 1.0.296 (#135).
+- Update dependencies (security: cryptography 51.0.1).
+- Bump development dependencies and pinned uv.
+- Bump development dependencies and pinned uv. (#133).
+- Ci: bump anthropics/claude-code-action from 1.0.272 to 1.0.284 (#132).
+
+### Fixed
 - Reject non-integer endpoints in inclusive period generators.
 - Preserve explicit `parse_datetime` offsets and recognize lowercase UTC markers in T-separated inputs.
 - Preserve `ParseError` diagnostics when exceptions cross process boundaries.
