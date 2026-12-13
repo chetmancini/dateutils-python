@@ -242,8 +242,14 @@ def datetime_end_of_day(day: date) -> datetime:
 ##################
 def _validate_quarter(quarter: int, *, name: str = "Quarter") -> None:
     """Validate that a quarter value is between 1 and 4 and is not a boolean."""
-    if isinstance(quarter, bool) or not 1 <= quarter <= QUARTERS_IN_YEAR:
+    if isinstance(quarter, bool) or not isinstance(quarter, int) or not 1 <= quarter <= QUARTERS_IN_YEAR:
         raise ValueError(f"{name} must be between 1 and 4, got {quarter}")
+
+
+def _validate_generator_year(year: int) -> None:
+    """Validate that a generator year is an integer, including signed years."""
+    if isinstance(year, bool) or not isinstance(year, int):
+        raise TypeError(f"year must be an integer, got {year}")
 
 
 def date_to_quarter(dt: date) -> int:
@@ -347,16 +353,17 @@ def generate_quarters(
     Generate quarters between a starting quarter and a target quarter (inclusive).
 
     Args:
-        until_year: Target year.
-        until_q: Target quarter (1-4; booleans rejected).
-        start_year: Starting year. Defaults to current year.
-        start_quarter: Starting quarter (1-4; booleans rejected). Defaults to the current quarter.
+        until_year: Target integer year.
+        until_q: Target integer quarter from 1 through 4.
+        start_year: Starting integer year. Defaults to current year.
+        start_quarter: Starting integer quarter from 1 through 4. Defaults to the current quarter.
 
     Yields:
         tuple[int, int]: Tuples of (quarter, year) walking toward the target.
 
     Raises:
-        ValueError: If start or until quarters are not between 1 and 4 or are booleans
+        TypeError: If either year is not an integer or is a boolean.
+        ValueError: If start or until quarters are not integers between 1 and 4.
     """
     _validate_quarter(until_q, name="until_q")
 
@@ -364,6 +371,8 @@ def generate_quarters(
     start_y = today.year if start_year is None else start_year
     start_q = date_to_quarter(today) if start_quarter is None else start_quarter
 
+    _validate_generator_year(until_year)
+    _validate_generator_year(start_y)
     _validate_quarter(start_q, name="start_quarter")
 
     for idx in _walk_inclusive(_quarter_index(start_y, start_q), _quarter_index(until_year, until_q)):
@@ -406,13 +415,18 @@ def generate_years(until: int = 1970, *, start_year: int | None = None) -> Gener
     Generate years between a start year and a target year (inclusive).
 
     Args:
-        until: Target year to walk toward (inclusive).
-        start_year: Year to start from. Defaults to the current year.
+        until: Target integer year to walk toward (inclusive).
+        start_year: Integer year to start from. Defaults to the current year.
 
     Yields:
         int: Years from the start toward the target, moving forward or backward.
+
+    Raises:
+        TypeError: If either year endpoint is not an integer or is a boolean.
     """
     start = date.today().year if start_year is None else start_year
+    _validate_generator_year(until)
+    _validate_generator_year(start)
     yield from _walk_inclusive(start, until)
 
 
@@ -499,17 +513,19 @@ def generate_months(
     Generate months between a start date's month and a target month (inclusive).
 
     Args:
-        until_year: Target year.
-        until_m: Target month (1-12).
+        until_year: Target integer year.
+        until_m: Target integer month from 1 through 12.
         start_date: Date providing the starting month/year. Defaults to today.
 
     Yields:
         tuple[int, int]: Tuples of (month, year) from start toward the target.
 
     Raises:
-        ValueError: If until_m is not between 1 and 12
+        TypeError: If until_year is not an integer or is a boolean.
+        ValueError: If until_m is not an integer between 1 and 12.
     """
-    if not 1 <= until_m <= MONTHS_IN_YEAR:
+    _validate_generator_year(until_year)
+    if isinstance(until_m, bool) or not isinstance(until_m, int) or not 1 <= until_m <= MONTHS_IN_YEAR:
         raise ValueError(f"until_m must be between 1 and 12, got {until_m}")
 
     anchor = _as_date(start_date) if start_date is not None else date.today()

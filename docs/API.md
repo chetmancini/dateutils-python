@@ -470,7 +470,8 @@ assert is_leap_year(2024) is True
 `generate_years(until: int = 1970, *, start_year: int | None = None) -> Generator[int, None, None]`
 
 Yield years from `start_year` (default: the current year) toward `until`
-(inclusive), moving forward or backward.
+(inclusive), moving forward or backward. Both endpoints must be integers.
+Booleans are rejected. Signed integer years are allowed.
 
 ```python
 from dateutils import generate_years
@@ -483,8 +484,9 @@ assert list(generate_years(until=2025, start_year=2023)) == [2023, 2024, 2025]
 `generate_months(until_year: int = 1970, until_m: int = 1, *, start_date: datetime.date | None = None) -> Generator[tuple[int, int], None, None]`
 
 Yield `(month, year)` tuples from the month of `start_date` (default: the
-current month) toward `until_year`/`until_m` (inclusive). Raises
-`ValueError` if `until_m` is not between 1 and 12.
+current month) toward `until_year`/`until_m` (inclusive). `until_year` must be
+an integer. `until_m` must be an integer from 1 through 12. Boolean inputs are
+rejected, and signed integer years are allowed.
 
 ```python
 from datetime import date
@@ -509,7 +511,9 @@ assert list(generate_months(until_year=2024, until_m=3, start_date=date(2024, 11
 
 Yield `(quarter, year)` tuples from the starting quarter toward
 `until_year`/`until_q` (inclusive), moving forward or backward. `until_q`
-and `start_quarter` must be between 1 and 4; booleans are rejected.
+and `start_quarter` must be integers from 1 through 4; booleans are rejected.
+Both year endpoints must be integers. Boolean inputs are rejected, and signed
+integer years are allowed.
 
 ```python
 from dateutils import generate_quarters

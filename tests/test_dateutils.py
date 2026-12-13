@@ -337,9 +337,36 @@ def test_generate_quarters_rejects_boolean_start_quarter(value: bool) -> None:
         list(generate_quarters(until_year=2024, until_q=1, start_year=2024, start_quarter=value))
 
 
+@pytest.mark.parametrize("value", [cast(Any, 2024.5), cast(Any, 2024.0), True, False])
+def test_generate_quarters_rejects_non_integer_years(value: Any) -> None:
+    with pytest.raises(TypeError, match="year must be an integer"):
+        next(generate_quarters(until_year=value, until_q=2, start_year=2024, start_quarter=1))
+
+    with pytest.raises(TypeError, match="year must be an integer"):
+        next(generate_quarters(until_year=2024, until_q=2, start_year=value, start_quarter=1))
+
+
+@pytest.mark.parametrize("value", [cast(Any, 1.5), cast(Any, 1.0), True, False])
+def test_generate_quarters_rejects_non_integer_periods(value: Any) -> None:
+    with pytest.raises(ValueError, match="until_q must be between 1 and 4, got"):
+        next(generate_quarters(until_year=2024, until_q=value, start_year=2024, start_quarter=1))
+
+    with pytest.raises(ValueError, match="start_quarter must be between 1 and 4, got"):
+        next(generate_quarters(until_year=2024, until_q=1, start_year=2024, start_quarter=value))
+
+
 def test_generate_years_honors_zero_start_year() -> None:
     """A falsy but explicit start_year should not be replaced by the default."""
     assert list(generate_years(until=2, start_year=0)) == [0, 1, 2]
+
+
+@pytest.mark.parametrize("value", [cast(Any, 2024.5), cast(Any, 2024.0), True, False])
+def test_generate_years_rejects_non_integer_endpoints(value: Any) -> None:
+    with pytest.raises(TypeError, match="year must be an integer"):
+        next(generate_years(until=value, start_year=2024))
+
+    with pytest.raises(TypeError, match="year must be an integer"):
+        next(generate_years(until=2024, start_year=value))
 
 
 @freeze_time("2018-9-12")
@@ -1878,6 +1905,18 @@ def test_generate_months_validation() -> None:
 
     with pytest.raises(ValueError, match="until_m must be between 1 and 12, got 13"):
         list(generate_months(until_year=2023, until_m=13))
+
+
+@pytest.mark.parametrize("value", [cast(Any, 2024.5), cast(Any, 2024.0), True, False])
+def test_generate_months_rejects_non_integer_years(value: Any) -> None:
+    with pytest.raises(TypeError, match="year must be an integer"):
+        next(generate_months(until_year=value, until_m=6, start_date=dt.date(2024, 1, 1)))
+
+
+@pytest.mark.parametrize("value", [cast(Any, 1.5), cast(Any, 1.0), True, False])
+def test_generate_months_rejects_non_integer_target_month(value: Any) -> None:
+    with pytest.raises(ValueError, match="until_m must be between 1 and 12, got"):
+        next(generate_months(until_year=2024, until_m=value, start_date=dt.date(2024, 1, 1)))
 
 
 def test_utc_functions_error_handling() -> None:
