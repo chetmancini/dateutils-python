@@ -4,7 +4,7 @@ Date parsing and formatting helpers.
 
 import locale
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime
 from typing import Literal
 
@@ -179,6 +179,16 @@ class ParseError(ValueError):
         if self.attempted_formats:
             details += f" Attempted formats: {', '.join(self.attempted_formats)}."
         super().__init__(details)
+
+    def __reduce__(
+        self,
+    ) -> tuple[Callable[[str, str, str, tuple[str, ...]], "ParseError"], tuple[str, str, str, tuple[str, ...]]]:
+        """Return the callable and diagnostic fields needed for unpickling."""
+        return _restore_parse_error, (self.parser, self.value, self.reason, self.attempted_formats)
+
+
+def _restore_parse_error(parser: str, value: str, reason: str, attempted_formats: tuple[str, ...]) -> ParseError:
+    return ParseError(parser=parser, value=value, reason=reason, attempted_formats=attempted_formats)
 
 
 def _resolve_date_formats(formats: list[str] | None, dayfirst: bool | None) -> tuple[tuple[str, ...], bool]:

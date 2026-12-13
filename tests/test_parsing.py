@@ -1,5 +1,8 @@
 import datetime as dt
 import locale
+import multiprocessing
+import pickle
+from concurrent.futures import ProcessPoolExecutor
 from typing import cast
 from zoneinfo import ZoneInfo
 
@@ -265,6 +268,33 @@ def test_parse_date_errors_include_details() -> None:
 
     with pytest.raises(ParseError, match="no formats were provided"):
         parse_date("2024-03-27", formats=[])
+
+
+@pytest.mark.parametrize("formats", [[], ["%Y-%m-%d", "%d/%m/%Y"]])
+def test_parse_error_pickle_round_trip(formats: list[str]) -> None:
+    with pytest.raises(ParseError) as exc_info:
+        parse_date("not a date", formats=formats)
+
+    err = _parse_error(exc_info)
+    # The test only loads pickle data it created locally.
+    restored = pickle.loads(pickle.dumps(err))  # noqa: S301
+    assert type(restored) is ParseError
+    assert str(restored) == str(err)
+    assert restored.args == err.args
+    assert restored.parser == err.parser
+    assert restored.value == err.value
+    assert restored.reason == err.reason
+    assert restored.attempted_formats == err.attempted_formats == tuple(formats)
+
+
+def test_parse_error_does_not_break_process_pool() -> None:
+    with ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn")) as executor:
+        invalid = executor.submit(parse_date, "not a date")
+        with pytest.raises(ParseError, match="Failed to parse date"):
+            invalid.result(timeout=15)
+
+        valid = executor.submit(parse_date, "2024-03-27")
+        assert valid.result(timeout=15) == dt.date(2024, 3, 27)
 
 
 def test_parse_datetime() -> None:
