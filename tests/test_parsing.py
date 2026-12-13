@@ -281,14 +281,6 @@ def test_parse_datetime() -> None:
     expected_with_ms = dt.datetime(2024, 3, 27, 14, 30, 45, 123456)
     assert parse_datetime("2024-03-27T14:30:45.123456") == expected_with_ms
 
-    # Test with timezone designator Z
-    with_z = parse_datetime("2024-03-27T14:30:45Z")
-    assert with_z == dt.datetime(2024, 3, 27, 14, 30, 45, tzinfo=dt.UTC)
-
-    # Test with microseconds and Z
-    with_ms_z = parse_datetime("2024-03-27T14:30:45.123456Z")
-    assert with_ms_z == dt.datetime(2024, 3, 27, 14, 30, 45, 123456, tzinfo=dt.UTC)
-
     # Test with timezone offset with colon (ISO)
     with_tz_colon = parse_datetime("2024-03-27T14:30:45+02:00")
     assert with_tz_colon is not None
@@ -350,6 +342,36 @@ def test_parse_datetime() -> None:
         parse_datetime("2024-03-27T25:70:80")  # Invalid hours, minutes, seconds
     with pytest.raises(ParseError):
         parse_datetime("2024-03-27T14:30:45+25:00")  # Invalid timezone offset
+
+
+@pytest.mark.parametrize("marker", ["Z", "z"])
+@pytest.mark.parametrize(("fraction", "microsecond"), [("", 0), (".123456", 123456)])
+def test_parse_datetime_utc_designator(marker: str, fraction: str, microsecond: int) -> None:
+    assert parse_datetime(f"2024-03-27T14:30:45{fraction}{marker}") == dt.datetime(
+        2024, 3, 27, 14, 30, 45, microsecond, tzinfo=dt.UTC
+    )
+
+
+@pytest.mark.parametrize(
+    ("suffix", "format_suffix", "tzinfo"),
+    [
+        (" +0300 XYZ", " %z XYZ", dt.timezone(dt.timedelta(hours=3))),
+        (" XYZ", " XYZ", None),
+        ("Z", "Z", dt.UTC),
+        (" z", " Z", dt.UTC),
+        ("%SZ", "%%SZ", None),
+    ],
+)
+def test_parse_datetime_custom_timezone_suffix(suffix: str, format_suffix: str, tzinfo: dt.tzinfo | None) -> None:
+    assert parse_datetime(f"2024-03-27 14:30:45{suffix}", formats=[f"%Y-%m-%d %H:%M:%S{format_suffix}"]) == dt.datetime(
+        2024, 3, 27, 14, 30, 45, tzinfo=tzinfo
+    )
+
+
+def test_parse_datetime_custom_utc_designator_after_minutes() -> None:
+    assert parse_datetime("2024-03-27T14:30Z", formats=["%Y-%m-%dT%H:%MZ"]) == dt.datetime(
+        2024, 3, 27, 14, 30, tzinfo=dt.UTC
+    )
 
 
 @pytest.mark.parametrize(

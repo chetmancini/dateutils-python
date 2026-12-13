@@ -76,6 +76,8 @@ _COMMON_DATETIME_FORMATS = (
     "%Y-%m-%dT%H:%M:%SZ",  # 2023-01-31T14:30:45Z
     "%Y-%m-%dT%H:%M:%S.%fZ",  # 2023-01-31T14:30:45.123456Z
 )
+# A literal Z can mark UTC after an unescaped time directive.
+_LITERAL_UTC_FORMAT_SUFFIX = re.compile(r"(?<!%)(?:%%)*%[HIMSf]\s*Z\Z")
 _TIME_SUFFIXES = (
     "%H:%M:%S",
     "%H:%M:%S%z",
@@ -361,8 +363,7 @@ def _parse_datetime_from_formats(
     for fmt in parse_formats:
         try:
             dt = datetime.strptime(datetime_str, fmt)
-            # Handle ISO 8601 format with timezone designator
-            if datetime_str.endswith("Z"):
+            if dt.tzinfo is None and _LITERAL_UTC_FORMAT_SUFFIX.search(fmt):
                 dt = dt.replace(tzinfo=UTC)
             return dt, None
         except ValueError as e:
@@ -383,7 +384,7 @@ def parse_datetime(
     Parse a datetime string using multiple possible formats.
 
     Supports timezone-aware values in default parsing, including:
-    - UTC designator `Z`
+    - UTC designator `Z`, or `z` in T-separated formats
     - Numeric offsets with or without a colon (for example `+02:00`, `-0500`)
 
     Default parsing accepts one to six fractional-second digits for supported

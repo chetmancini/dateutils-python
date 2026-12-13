@@ -231,10 +231,12 @@ assert parse_date("22/07/2024", dayfirst=True) == date(2024, 7, 22)  # European 
 `parse_datetime(datetime_str: str, formats: list[str] | None = None, dayfirst: bool | None = None, *, ambiguous: str = 'locale') -> datetime.datetime`
 
 Parse a datetime string using common formats, or an explicit `formats`
-list. Default parsing accepts timezone-aware values (`Z` designator or
-numeric offsets such as `+02:00` / `-0500`) and one to six fractional-second
-digits. Raises `ParseError` when parsing fails. `dayfirst` and `ambiguous`
-only apply when `formats` is `None`.
+list. Default parsing accepts the UTC designator `Z` (also `z` in T-separated
+formats), numeric offsets such as `+02:00` or `-0500`, and one to six
+fractional-second digits. An explicit offset is preserved. In a custom
+format, a standalone literal `Z` after an hour, minute, second, or
+fractional-second directive marks UTC. Raises `ParseError` when parsing
+fails. `dayfirst` and `ambiguous` only apply when `formats` is `None`.
 
 ```python
 from datetime import datetime, timedelta, timezone
@@ -511,7 +513,7 @@ assert list(generate_months(until_year=2024, until_m=3, start_date=date(2024, 11
 
 Yield `(quarter, year)` tuples from the starting quarter toward
 `until_year`/`until_q` (inclusive), moving forward or backward. `until_q`
-and `start_quarter` must be integers from 1 through 4; booleans are rejected.
+and `start_quarter` must be integers from 1 through 4.
 Both year endpoints must be integers. Boolean inputs are rejected, and signed
 integer years are allowed.
 

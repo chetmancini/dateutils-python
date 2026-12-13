@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - Reject non-integer endpoints in inclusive period generators.
+- Preserve explicit `parse_datetime` offsets and recognize lowercase UTC markers in T-separated inputs.
 
 ## [0.10.1] - 2026-11-23
 
