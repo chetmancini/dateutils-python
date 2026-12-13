@@ -178,6 +178,7 @@ bump-version = @set -eu; \
 		git status --short; \
 		exit 1; \
 	fi; \
+	$(MAKE) --no-print-directory validate-changelog; \
 	echo "${BLUE}Bumping $(1) version...${NC}"; \
 	OLD_VERSION=$$(uv run bump-my-version show current_version); \
 	uv run bump-my-version bump $(1); \

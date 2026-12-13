@@ -270,7 +270,7 @@ def extract_unreleased_notes(content: str) -> dict[str, list[str]]:
 
 
 def validate_changelog_content(content: str) -> None:
-    """Validate changelog structure and heading uniqueness."""
+    """Validate changelog headings and Unreleased notes."""
     section_names = _extract_section_names(content)
     if not section_names:
         raise ValueError("CHANGELOG.md must contain at least one section heading")
@@ -287,6 +287,8 @@ def validate_changelog_content(content: str) -> None:
     if duplicate_versions:
         duplicates = ", ".join(duplicate_versions)
         raise ValueError(f"CHANGELOG.md contains duplicate release sections: {duplicates}")
+
+    extract_unreleased_notes(content)
 
 
 def validate_changelog_file(path: Path = CHANGELOG_PATH) -> None:

@@ -321,6 +321,33 @@ def test_validate_changelog_content_accepts_valid_content() -> None:
     update_changelog_script.validate_changelog_content(_valid_changelog_content())
 
 
+@pytest.mark.parametrize(
+    ("unreleased", "message"),
+    [
+        ("Just some free text.\n", "must be bullet items"),
+        ("- Orphan bullet.\n", "must be under a ### subsection heading"),
+        ("### Added\n-\n  Stray continuation.\n", "must be bullet items"),
+    ],
+)
+def test_validate_changelog_file_rejects_malformed_unreleased_notes(
+    tmp_path: Path, unreleased: str, message: str
+) -> None:
+    changelog_path = tmp_path / "CHANGELOG.md"
+    changelog_path.write_text(f"## [Unreleased]\n\n{unreleased}", encoding="utf-8")
+
+    with pytest.raises(ValueError, match=message):
+        update_changelog_script.validate_changelog_file(changelog_path)
+
+
+def test_validate_changelog_content_accepts_custom_notes_and_historical_prose() -> None:
+    content = (
+        "## [Unreleased]\n\n### Added\n-\n\n"
+        "### Security\n- Pin the build backend\n  for all supported versions.\n\n"
+        "## [0.6.0] - 2026-02-22\n\nThis release introduced local date parsing.\n"
+    )
+    update_changelog_script.validate_changelog_content(content)
+
+
 def test_validate_changelog_file_handles_missing_and_valid_files(tmp_path: Path) -> None:
     missing_path = tmp_path / "missing-CHANGELOG.md"
     with pytest.raises(FileNotFoundError, match="missing-CHANGELOG.md not found"):
