@@ -13,6 +13,17 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 -
 
+## [0.10.3] - 2026-12-13
+
+### Added
+-
+
+### Changed
+-
+
+### Fixed
+- Fix PyPI release builds and asset selection.
+
 ## [0.10.2] - 2026-12-13
 
 ### Added
