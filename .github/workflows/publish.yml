@@ -8,10 +8,12 @@ jobs:
   pypi-publish:
     name: Publish to PyPI
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: pypi
       url: https://pypi.org/p/dateutils-python
     permissions:
+      actions: read
       contents: read
       id-token: write
 
@@ -33,16 +35,72 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: python3 scripts/validate_release_tag.py "$RELEASE_TAG"
 
-      - name: Download the tested distribution packages from the release
+      - name: Download distributions from the published GitHub release
+        id: release-assets
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: >-
-          gh release download "$RELEASE_TAG"
-          --repo "$GITHUB_REPOSITORY"
-          --dir dist
-          --pattern '*.whl'
-          --pattern '*.tar.gz'
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: |
+          set -euo pipefail
+          assets=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" \
+            --jq '.[] | select(.name | endswith(".whl") or endswith(".tar.gz")) | [.id, .name] | @tsv')
+          # Publishing can overlap the Release job's upload of the two files.
+          mapfile -t asset_rows <<< "$assets"
+          if [[ ${#asset_rows[@]} -lt 2 ]]; then
+            echo 'missing=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          mkdir -p dist
+          version="${RELEASE_TAG#v}"
+          while IFS=$'\t' read -r asset_id asset_name; do
+            case "$asset_name" in
+              "dateutils_python-${version}-py3-none-any.whl"|"dateutils_python-${version}.tar.gz")
+                gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" \
+                  -H 'Accept: application/octet-stream' > "dist/$asset_name"
+                ;;
+              *)
+                echo "::error::Unexpected distribution for $RELEASE_TAG: $asset_name"
+                exit 1
+                ;;
+            esac
+          done <<< "$assets"
+
+      - name: Find the successful Release run for this tag
+        id: tested-release
+        if: steps.release-assets.outputs.missing == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          for _ in {1..30}; do
+            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml \
+              --branch "$RELEASE_TAG" --commit "$GITHUB_SHA" --event push --limit 1 \
+              --json databaseId,status,conclusion --jq '.[0] // empty')
+            if [[ -n "$run" ]] && [[ $(jq -r '.status' <<< "$run") == completed ]]; then
+              run_id=$(jq -r '.databaseId' <<< "$run")
+              if [[ $(jq -r '.conclusion' <<< "$run") != success ]]; then
+                echo "::error::Release run $run_id failed for $RELEASE_TAG. See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id"
+                exit 1
+              fi
+              echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Timed out waiting for the Release workflow for $RELEASE_TAG at $GITHUB_SHA. Rerun this job after the Release workflow succeeds."
+          exit 1
+
+      - name: Download the tested distributions from the Release run
+        if: steps.release-assets.outputs.missing == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-package-distributions
+          path: dist/
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.tested-release.outputs.run-id }}
 
       - name: Verify the downloaded distribution packages
         env:

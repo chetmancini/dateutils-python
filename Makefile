@@ -25,7 +25,7 @@ help: ## Show this help message
 	@echo "${YELLOW}Release Process:${NC}"
 	@echo "  1. Bump version with 'make version-patch/minor/major' (auto-pushes tag)"
 	@echo "  2. GitHub Actions will build, test, and create a draft release"
-	@echo "  3. Publish the release to trigger PyPI publish: https://github.com/chetmancini/dateutils-python/releases"
+	@echo "  3. Review and publish the draft with the wheel and source archive at https://github.com/chetmancini/dateutils-python/releases"
 
 # Setup and Installation
 init: ## Install uv package manager if not present
@@ -196,7 +196,7 @@ bump-version = @set -eu; \
 	echo "${GREEN}✓ $(1) version bumped and pushed${NC}"; \
 	echo "${YELLOW}Next steps:${NC}"; \
 	echo "  - GitHub Actions will build, test, and create a draft release"; \
-	echo "  - Publish the release to trigger PyPI publish: https://github.com/chetmancini/dateutils-python/releases/edit/v$$NEW_VERSION"
+	echo "  - Review and publish the draft for v$$NEW_VERSION with the wheel and source archive at https://github.com/chetmancini/dateutils-python/releases"
 
 version-patch: ## Bump patch version and push tag (e.g., 1.0.0 → 1.0.1)
 	$(call bump-version,patch)

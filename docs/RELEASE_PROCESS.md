@@ -44,20 +44,19 @@ The selected `version-*` target:
 - Creates a local `v<new-version>` git tag
 - Atomically pushes the current branch and new tag to `origin`
 
-Pushing the tag starts `.github/workflows/release.yml`, which runs `make check`,
-revalidates the tag, builds and verifies the distribution with
-`make build-check`, installs the wheel in an isolated environment, smoke-tests
-its public API and typing marker, uploads the artifacts, and creates a **draft**
-GitHub release containing the built files.
+Pushing the tag starts `.github/workflows/release.yml`, which validates the tag,
+runs `make check`, builds and checks the distributions with twine, and smoke-tests
+the wheel on every supported Python version. It attaches the wheel and sdist to a
+**draft** GitHub release. If a release already exists for the tag, it attaches
+any missing distribution files there.
 
-After the draft release exists, review the release notes and artifacts in
-GitHub. Publishing that draft release starts `.github/workflows/publish.yml`,
-which downloads the wheel and sdist attached to the release (the same files the
-release workflow smoke-tested on every supported Python version), verifies their
-names against the tag, re-runs `twine check` and the installed-wheel smoke test,
-and publishes exactly those files to PyPI. Do not add, remove, or replace release
-assets before publishing; the publish job fails unless the release has exactly
-one matching wheel and one matching sdist.
+Wait for the Release workflow to succeed, then review the notes and both files
+on the draft in GitHub. Publishing that draft starts `.github/workflows/publish.yml`,
+which downloads the files from that release. If the release was published before
+the files were attached, the publish workflow waits for a successful Release run
+for the same tag and commit and uses its artifacts. In both cases, it verifies
+the wheel and sdist names against the tag, runs `twine check`, and smoke-tests the
+wheel before uploading to PyPI.
 
 ## Important Behavior
 
@@ -119,11 +118,10 @@ Fix the issue on the release branch, then decide whether to move the release tag
 or create a new version. Do not rerun `make version-*` blindly; it will create
 another version bump commit and tag.
 
-### Draft Release Already Exists
+### GitHub Release Is Published Before the Build Finishes
 
-If GitHub Actions cannot create the draft release because a release already
-exists for the tag, inspect the existing release in GitHub. Delete or update it
-only after confirming the tag and uploaded artifacts are the intended release.
+Check the Release run for the tag. If it succeeds after the Publish to PyPI run
+times out, rerun the publish job while the tested artifacts are still available.
 
 ### Tag Push Fails
 
