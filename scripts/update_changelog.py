@@ -37,7 +37,8 @@ def run_git_command(cmd: list[str]) -> str:
 
     try:
         result = subprocess.run([git_binary, *cmd], capture_output=True, text=True, check=True)  # noqa: S603
-        return result.stdout.strip()
+        # Preserve the unit separator before an empty commit body.
+        return result.stdout.strip(" \t\r\n")
     except subprocess.CalledProcessError as error:
         raise RuntimeError("git command failed") from error
 

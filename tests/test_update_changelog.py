@@ -145,6 +145,31 @@ def test_get_commits_since_tag_builds_commands_and_parses_output(monkeypatch: py
     ]
 
 
+@pytest.mark.parametrize(
+    ("stdout", "expected"),
+    [
+        ("abc123\x1ffix: keep this commit\x1f", [("abc123", "fix: keep this commit", "")]),
+        (
+            "def456\x1fadd: a parser\x1fBody text\nabc123\x1ffix: keep this commit\x1f \t\r\n",
+            [("def456", "add: a parser", "Body text"), ("abc123", "fix: keep this commit", "")],
+        ),
+    ],
+)
+def test_get_commits_since_tag_preserves_empty_bodies(
+    monkeypatch: pytest.MonkeyPatch, stdout: str, expected: list[tuple[str, str, str]]
+) -> None:
+    monkeypatch.setattr(update_changelog_script.shutil, "which", lambda _name: "/opt/bin/git")
+    monkeypatch.setattr(
+        update_changelog_script.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(stdout=stdout),
+    )
+
+    commits = update_changelog_script.get_commits_since_tag("v0.6.0")
+
+    assert [(commit.hash, commit.subject, commit.body) for commit in commits] == expected
+
+
 def test_get_added_files_builds_commands_and_handles_empty_output(monkeypatch: pytest.MonkeyPatch) -> None:
     commands: list[list[str]] = []
     outputs = iter(["", "src/dateutils.py\nscripts/update_changelog.py"])
