@@ -43,20 +43,20 @@ Documentation = "https://github.com/chetmancini/dateutils-python#readme"
 dev = [
     "freezegun>=1.5.5",
     "pytest>=9.1.1",
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
     "pytest-cov>=7.1.0",
-    "ty>=1.4.0",
+    "ty>=1.5.0",
     "build>=1.6.1",
     "pre-commit>=4.6.2",
     "twine>=7.0.0",
-    "bump-my-version>=1.8.7",
+    "bump-my-version>=1.8.8",
 ]
 
 [tool.uv]
 required-version = ">=0.12.23"
 exclude-newer = "3 days"
 constraint-dependencies = [
-    "urllib3>=2.8.0",
+    "urllib3>=2.8.1",
 ]
 
 [tool.pytest.ini_options]
