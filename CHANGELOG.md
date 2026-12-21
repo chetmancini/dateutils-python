@@ -8,7 +8,8 @@ All notable changes to this project will be documented in this file.
 -
 
 ### Changed
--
+- Bump development dependencies, pin uv 0.13.17, and refresh the development Python to 3.14.11.
+- Update urllib3 to 2.8.1 for published security fixes.
 
 ### Fixed
 -
